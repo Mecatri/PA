@@ -4,13 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Comissionamento Industrial - Alta Performance</title>
-    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chart.js CDN para os Gráficos -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- html2pdf.js CDN para exportar em PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <!-- FontAwesome para Ícones -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         .main-tab.active { border-bottom: 3px solid #2563eb; color: #2563eb; font-weight: bold; }
@@ -20,7 +16,6 @@
 </head>
 <body class="bg-gray-100 text-gray-800 font-sans min-h-screen">
 
-    <!-- Header / Navbar -->
     <header class="bg-slate-900 text-white shadow-md print:hidden">
         <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
             <div>
@@ -52,7 +47,6 @@
         </div>
     </header>
 
-    <!-- Navegação Principal -->
     <div class="bg-white border-b border-gray-200 print:hidden">
         <div class="max-w-7xl mx-auto px-4 flex gap-6">
             <button onclick="switchMainTab('checklist')" id="main-tab-checklist" class="main-tab py-3 px-2 text-gray-600 hover:text-blue-600 transition active">
@@ -67,10 +61,7 @@
         </div>
     </div>
 
-    <!-- Conteúdo Principal -->
     <main id="relatorio-pdf-container" class="max-w-7xl mx-auto px-4 py-6 space-y-6 bg-gray-100">
-
-        <!-- Título do Relatório (Aparece somente no PDF) -->
         <div id="pdf-header-title" class="hidden bg-slate-900 text-white p-4 rounded-xl mb-6">
             <div class="flex justify-between items-center">
                 <div>
@@ -80,7 +71,6 @@
             </div>
         </div>
 
-        <!-- ABA 1: CHECKLIST -->
         <section id="sec-checklist" class="space-y-4">
             <div>
                 <p class="text-[11px] font-bold uppercase text-slate-500 mb-1.5"><i class="fa-solid fa-layer-group mr-1"></i> Sistemas:</p>
@@ -167,7 +157,6 @@
                 </table>
             </div>
 
-            <!-- Paginação -->
             <div id="paginacao-container" class="flex justify-between items-center bg-white p-4 rounded-xl shadow border border-gray-200">
                 <button id="btn-anterior" onclick="paginaAnterior()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-sm font-semibold transition disabled:opacity-50">
                     <i class="fa-solid fa-arrow-left mr-1"></i> Página Anterior
@@ -179,7 +168,6 @@
             </div>
         </section>
 
-        <!-- ABA 2: DASHBOARD -->
         <section id="sec-dashboard" class="hidden space-y-6">
             <div class="bg-white p-4 rounded-xl shadow border border-gray-200 flex flex-col md:flex-row gap-4 justify-between items-center">
                 <div class="flex items-center gap-2 text-slate-700 font-bold text-sm">
@@ -284,7 +272,6 @@
             </div>
         </section>
 
-        <!-- SEÇÃO OCULTA PARA O PDF -->
         <section id="sec-pdf-table" class="hidden space-y-4 pt-6">
             <div class="bg-slate-800 text-white px-6 py-3 font-semibold text-sm rounded-t-xl">
                 LISTAGEM DOS ITENS DE COMISSIONAMENTO — SISTEMA: <span id="pdf-system-name">-</span>
@@ -311,7 +298,6 @@
             </div>
         </section>
 
-        <!-- ABA 3: DIRETRIZES & GESTÃO -->
         <section id="sec-diretrizes" class="hidden space-y-6">
             <div class="bg-white p-6 rounded-xl shadow border border-gray-200 space-y-6 text-sm">
                 <h2 class="text-base font-bold bg-blue-900 text-white p-3 rounded-lg text-center uppercase tracking-wide">
@@ -332,10 +318,9 @@
                 </div>
             </div>
         </section>
-
     </main>
 
-<!-- Interface Inicial: Nome do Operador -->
+    <!-- Interface Inicial: Nome do Operador -->
     <div id="modal-login-operador" class="fixed inset-0 bg-slate-950/75 flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
             <div class="border-b pb-3">
@@ -472,7 +457,6 @@
         </div>
     </div>
 
-    <!-- Script Principal com IndexedDB e Carregamento em Blocos -->
     <script>
         const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzNmnFQVE5TCcqDvkI42HtvsU-8Ajn-42RiPsK7sErjsPBVfQ58NujqjT8SVjOQIkGeIQ/exec';
 
@@ -492,7 +476,6 @@
         let categoryChartInstance = null;
         let subsystemChartInstance = null;
         let dashboardInitialized = false;
-
         let operadorAtivo = "";
 
         function getDataHojeISO() {
@@ -922,21 +905,18 @@
         function populateFilters() {
             const sysItems = items.filter(i => String(i.sistema || "").trim() === currentSystem);
 
-            // Categoria
             const catSelect = document.getElementById('filter-categoria');
             const currentCat = catSelect.value;
             const categories = getCategories(sysItems);
             catSelect.innerHTML = '<option value="">Todas Categorias</option>';
             categories.forEach(cat => { catSelect.innerHTML += `<option value="${cat}" ${cat === currentCat ? 'selected' : ''}>${cat}</option>`; });
 
-            // Subdivisão
             const subdivSelect = document.getElementById('filter-subdivisao');
             const currentSubdiv = subdivSelect.value;
             const subdivisoes = getSubdivisoes(sysItems);
             subdivSelect.innerHTML = '<option value="">Todas Subdivisões</option>';
             subdivisoes.forEach(subdiv => { subdivSelect.innerHTML += `<option value="${subdiv}" ${subdiv === currentSubdiv ? 'selected' : ''}>${subdiv}</option>`; });
 
-            // Inspetor
             const inspSelect = document.getElementById('filter-inspetor');
             const currentInsp = inspSelect.value;
             const inspectors = getInspectors();
@@ -944,7 +924,7 @@
             inspectors.forEach(insp => { inspSelect.innerHTML += `<option value="${insp}" ${insp === currentInsp ? 'selected' : ''}>${insp}</option>`; });
         }
 
-function limparFiltros() {
+        function limparFiltros() {
             const elSearch = document.getElementById('search-input');
             const elInsp = document.getElementById('filter-inspetor');
             const elCat = document.getElementById('filter-categoria');
@@ -964,6 +944,7 @@ function limparFiltros() {
             paginaAtual = 1;
             renderChecklist();
         }
+
         function normalizeFlag(val, truthyValues = ["sim", "s", "true", "1", "em campo", "instalado", "comissionado", "ok"]) {
             const v = String(val || "").trim().toLowerCase();
             if (!v) return "";
@@ -977,6 +958,7 @@ function limparFiltros() {
             if (val === 'Não') return 'bg-amber-100 text-amber-800 border-amber-300';
             return 'bg-white text-slate-700 border-gray-300';
         }
+
         function renderChecklist() {
             const tbody = document.getElementById('checklist-tbody');
             if (!tbody) return;
@@ -1081,8 +1063,6 @@ function limparFiltros() {
         }
         function paginaAnterior() { if (paginaAtual > 1) mudarPagina(paginaAtual - 1); }
         function proximaPagina() { mudarPagina(paginaAtual + 1); }
-
-
 
         function updateDashboard() {
             if (!dashboardInitialized) return;
