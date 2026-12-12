@@ -27,9 +27,13 @@
                 <h1 class="text-2xl font-bold tracking-wide flex items-center gap-2">
                     <i class="fa-solid fa-industry text-blue-400"></i> Checklist Operacional
                 </h1>
-                <div class="flex items-center gap-2 mt-1">
+                <div class="flex items-center gap-2 mt-1 flex-wrap">
                     <p class="text-xs text-slate-400">Sincronizado via Google Sheets / IndexedDB Ativo</p>
                     <span id="connection-badge" class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-500 text-white">ONLINE</span>
+                    <button onclick="abrirModalLoginOperador()" class="px-2.5 py-0.5 text-xs font-semibold rounded bg-slate-800 hover:bg-slate-700 text-blue-300 border border-slate-700 transition flex items-center gap-1" title="Alterar operador">
+                        <i class="fa-solid fa-user-check"></i>
+                        <span>Operador: <strong id="header-operator-name">Não definido</strong></span>
+                    </button>
                 </div>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
@@ -454,15 +458,16 @@
             </div>
         </div>
     </div>
+
     <!-- Modal de Login do Operador -->
     <div id="modal-login-operador" class="fixed inset-0 bg-slate-950/75 hidden flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 border-t-4 border-blue-600">
             <div class="border-b pb-3">
                 <h3 class="font-bold text-lg text-slate-800 flex items-center gap-2">
-                    <i class="fa-solid fa-user-lock text-blue-600"></i> Identificação do Operador
+                    <i class="fa-solid fa-user-lock text-blue-600"></i> Login do Operador
                 </h3>
                 <p class="text-xs text-gray-500 mt-1">
-                    Digite seu nome para entrar. Ao alterar qualquer item, seu nome e a data de hoje serão preenchidos e salvos automaticamente.
+                    Informe seu nome para acessar o checklist. Ao alterar qualquer campo de um item, apenas o <strong>Inspetor</strong> e a <strong>Data de Inspeção</strong> serão atualizados com seu nome e a data de hoje.
                 </p>
             </div>
             <div>
@@ -472,7 +477,7 @@
                 <input
                     type="text"
                     id="login-operador-input"
-                    placeholder="Ex: Isaac"
+                    placeholder="Digite seu nome..."
                     onkeydown="if(event.key === 'Enter') confirmarLoginOperador()"
                     class="w-full border rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                 >
@@ -482,7 +487,7 @@
                     onclick="confirmarLoginOperador()"
                     class="w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold shadow transition"
                 >
-                    Entrar no Checklist
+                    Entrar
                 </button>
             </div>
         </div>
@@ -508,31 +513,23 @@
         let categoryChartInstance = null;
         let subsystemChartInstance = null;
         let dashboardInitialized = false;
-        let currentOperator = localStorage.getItem('operador_nome') || "";
+        let currentOperator = "";
 
         let db = null;
-        function abrirIndexedDB() {
-            return new Promise((resolve, reject) => {
-                const request = indexedDB.open('ComissionamentoDB', 1);
-                request.onerror = event => reject(event.target.error);
-                request.onsuccess = event => {
-                    db = event.target.result;
-                    resolve(db);
-                };
-                request.onupgradeneeded = event => {
-                    const database = event.target.result;
-                    if (!database.objectStoreNames.contains('items')) {
-                        database.createObjectStore('items', { keyPath: 'id' });
-                    }
-                };
-            });
-        }
+
         function getDataHojeLocal() {
             const agora = new Date();
             const ano = agora.getFullYear();
             const mes = String(agora.getMonth() + 1).padStart(2, '0');
             const dia = String(agora.getDate()).padStart(2, '0');
             return `${ano}-${mes}-${dia}`;
+        }
+
+        function atualizarIndicadorOperador() {
+            const el = document.getElementById('header-operator-name');
+            if (el) {
+                el.innerText = currentOperator || "Não definido";
+            }
         }
 
         function abrirModalLoginOperador() {
@@ -549,13 +546,30 @@
             const input = document.getElementById('login-operador-input');
             const nome = (input?.value || "").trim();
             if (!nome) {
-                alert("Por favor, informe o nome do operador para continuar.");
+                alert("Digite o seu nome para continuar.");
                 input?.focus();
                 return;
             }
             currentOperator = nome;
-            localStorage.setItem('operador_nome', currentOperator);
+            atualizarIndicadorOperador();
             document.getElementById('modal-login-operador')?.classList.add('hidden');
+        }
+
+        function abrirIndexedDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open('ComissionamentoDB', 1);
+                request.onerror = event => reject(event.target.error);
+                request.onsuccess = event => {
+                    db = event.target.result;
+                    resolve(db);
+                };
+                request.onupgradeneeded = event => {
+                    const database = event.target.result;
+                    if (!database.objectStoreNames.contains('items')) {
+                        database.createObjectStore('items', { keyPath: 'id' });
+                    }
+                };
+            });
         }
 
         function salvarItensSistemaNoDB(arrayItens, sistemaAlvo) {
@@ -563,7 +577,7 @@
                 if (!db) return resolve();
                 const transaction = db.transaction(['items'], 'readwrite');
                 const store = transaction.objectStore('items');
-                
+
                 if (sistemaAlvo) {
                     const requestAll = store.getAll();
                     requestAll.onsuccess = event => {
@@ -616,6 +630,7 @@
 
         async function initData() {
             localStorage.removeItem('local_items');
+            atualizarIndicadorOperador();
 
             window.addEventListener('online', atualizarStatusConexao);
             window.addEventListener('offline', atualizarStatusConexao);
@@ -633,14 +648,15 @@
                     }
                     updateAll();
                 }
-            } catch(e) {
+            } catch (e) {
                 console.error('Erro ao carregar IndexedDB:', e);
             }
 
             if (navigator.onLine) {
                 await carregarDadosDoPlanilha(currentSystem);
             }
-            abrirModalLoginOperador()
+
+            abrirModalLoginOperador();
         }
 
         function atualizarStatusConexao() {
@@ -667,9 +683,9 @@
         }
 
         async function carregarDadosDoPlanilha(sistemaAlvo = "") {
-            if(WEB_APP_URL.includes('COLE_SEU_LINK')) return;
+            if (WEB_APP_URL.includes('COLE_SEU_LINK')) return;
             const icon = document.getElementById('sync-icon');
-            if(icon) icon.classList.add('fa-spin');
+            if (icon) icon.classList.add('fa-spin');
 
             try {
                 if (knownSystems.length === 0 && !sistemaAlvo) {
@@ -692,7 +708,7 @@
 
                 const response = await fetch(url);
                 const data = await response.json();
-                
+
                 if (data && Array.isArray(data) && data.length > 0) {
                     const normalizedNewItems = data.map(normalizeItem);
                     registrarSistemasConhecidos(normalizedNewItems);
@@ -708,14 +724,14 @@
                 }
 
                 const systems = getSystems();
-                if(systems.length > 0 && (!currentSystem || !systems.includes(currentSystem))) {
+                if (systems.length > 0 && (!currentSystem || !systems.includes(currentSystem))) {
                     currentSystem = systems[0];
                 }
                 updateAll();
             } catch (error) {
                 console.error('Modo Offline: Usando dados locais do IndexedDB.', error);
             } finally {
-                if(icon) icon.classList.remove('fa-spin');
+                if (icon) icon.classList.remove('fa-spin');
             }
         }
 
@@ -748,7 +764,7 @@
                 return;
             }
             const icon = document.getElementById('sync-icon');
-            if(icon) icon.classList.add('fa-spin');
+            if (icon) icon.classList.add('fa-spin');
             try {
                 await sincronizarFilaOffline();
                 const resSys = await fetch(`${WEB_APP_URL}?action=getSystems`);
@@ -759,10 +775,10 @@
                 }
                 await carregarDadosDoPlanilha(currentSystem);
                 alert(`Sincronização do sistema "${currentSystem}" concluída com sucesso!`);
-            } catch(e) {
+            } catch (e) {
                 alert("Erro ao sincronizar dados.");
             } finally {
-                if(icon) icon.classList.remove('fa-spin');
+                if (icon) icon.classList.remove('fa-spin');
             }
         }
 
@@ -805,7 +821,7 @@
             document.getElementById('sec-diretrizes').classList.add('hidden');
 
             document.getElementById(`sec-${tabName}`).classList.remove('hidden');
-            if(tabName === 'dashboard') {
+            if (tabName === 'dashboard') {
                 dashboardInitialized = true;
                 populateDashboardFilters();
                 updateDashboard();
@@ -816,7 +832,7 @@
             const cleanKnown = knownSystems.map(s => typeof s === 'object' ? (s.sistema || s.name || JSON.stringify(s)) : String(s)).filter(Boolean);
             const fromItems = items.map(i => String(i.sistema || "").trim()).filter(Boolean);
             const fromCustom = Object.keys(customSubsystems);
-            
+
             const allSystems = [...new Set([...cleanKnown, ...fromItems, ...fromCustom])];
             return allSystems.filter(sys => sys && !sys.includes('[object Object]'));
         }
@@ -867,7 +883,7 @@
             const sysSelect = document.getElementById('dash-filter-sistema');
             const subSelect = document.getElementById('dash-filter-subsistema');
             const activeSys = sysSelect.value;
-            
+
             if (activeSys !== "TODOS" && navigator.onLine) {
                 const jaCarregado = items.some(i => String(i.sistema || "").trim() === activeSys);
                 if (!jaCarregado) {
@@ -948,21 +964,18 @@
         function populateFilters() {
             const sysItems = items.filter(i => String(i.sistema || "").trim() === currentSystem);
 
-            // Categoria
             const catSelect = document.getElementById('filter-categoria');
             const currentCat = catSelect.value;
             const categories = getCategories(sysItems);
             catSelect.innerHTML = '<option value="">Todas Categorias</option>';
             categories.forEach(cat => { catSelect.innerHTML += `<option value="${cat}" ${cat === currentCat ? 'selected' : ''}>${cat}</option>`; });
 
-            // Subdivisão
             const subdivSelect = document.getElementById('filter-subdivisao');
             const currentSubdiv = subdivSelect.value;
             const subdivisoes = getSubdivisoes(sysItems);
             subdivSelect.innerHTML = '<option value="">Todas Subdivisões</option>';
             subdivisoes.forEach(subdiv => { subdivSelect.innerHTML += `<option value="${subdiv}" ${subdiv === currentSubdiv ? 'selected' : ''}>${subdiv}</option>`; });
 
-            // Inspetor
             const inspSelect = document.getElementById('filter-inspetor');
             const currentInsp = inspSelect.value;
             const inspectors = getInspectors();
@@ -970,7 +983,7 @@
             inspectors.forEach(insp => { inspSelect.innerHTML += `<option value="${insp}" ${insp === currentInsp ? 'selected' : ''}>${insp}</option>`; });
         }
 
-function limparFiltros() {
+        function limparFiltros() {
             const elSearch = document.getElementById('search-input');
             const elInsp = document.getElementById('filter-inspetor');
             const elCat = document.getElementById('filter-categoria');
@@ -990,6 +1003,7 @@ function limparFiltros() {
             paginaAtual = 1;
             renderChecklist();
         }
+
         function normalizeFlag(val, truthyValues = ["sim", "s", "true", "1", "em campo", "instalado", "comissionado", "ok"]) {
             const v = String(val || "").trim().toLowerCase();
             if (!v) return "";
@@ -1003,6 +1017,7 @@ function limparFiltros() {
             if (val === 'Não') return 'bg-amber-100 text-amber-800 border-amber-300';
             return 'bg-white text-slate-700 border-gray-300';
         }
+
         function renderChecklist() {
             const tbody = document.getElementById('checklist-tbody');
             if (!tbody) return;
@@ -1108,8 +1123,6 @@ function limparFiltros() {
         function paginaAnterior() { if (paginaAtual > 1) mudarPagina(paginaAtual - 1); }
         function proximaPagina() { mudarPagina(paginaAtual + 1); }
 
-
-
         function updateDashboard() {
             if (!dashboardInitialized) return;
             const dashItems = getDashboardFilteredItems();
@@ -1158,16 +1171,11 @@ function limparFiltros() {
                 });
             });
             renderCharts(dashItems, total, emCampo, instalado, naoInstalado, nok, sysFilter);
-            
-            function itemEstaInstalado(item) {
-            return normalizeFlag(item.instalado, ['sim', 's', 'true', '1', 'instalado', 'ok']) === 'Sim' ||
-                   String(item.status || '').trim().toLowerCase() === 'instalado';
-        }
         }
 
         function renderCharts(dashItems, total, emCampo, instalado, naoInstalado, nok, sysFilter) {
             const ctxStatus = document.getElementById('statusChart').getContext('2d');
-            if(statusChartInstance) statusChartInstance.destroy();
+            if (statusChartInstance) statusChartInstance.destroy();
             statusChartInstance = new Chart(ctxStatus, {
                 type: 'doughnut',
                 data: { labels: ['Instalado', 'Não Instalado', 'NOK'], datasets: [{ data: [instalado, naoInstalado, nok], backgroundColor: ['#10b981', '#f59e0b', '#ef4444'] }] },
@@ -1175,7 +1183,7 @@ function limparFiltros() {
             });
 
             const ctxProgressPie = document.getElementById('progressPieChart').getContext('2d');
-            if(progressPieChartInstance) progressPieChartInstance.destroy();
+            if (progressPieChartInstance) progressPieChartInstance.destroy();
             progressPieChartInstance = new Chart(ctxProgressPie, {
                 type: 'pie',
                 data: {
@@ -1192,12 +1200,12 @@ function limparFiltros() {
             const catCounts = categories.map(cat => dashItems.filter(i => String(i.categoria || "").trim() === cat).length);
             const catPct = categories.map(cat => {
                 const catItems = dashItems.filter(i => String(i.categoria || "").trim() === cat);
-                if(catItems.length === 0) return 0;
+                if (catItems.length === 0) return 0;
                 const catInst = catItems.filter(i => String(i.status || "").trim() === 'Instalado').length;
                 return ((catInst / catItems.length) * 100).toFixed(1);
             });
             const ctxCategory = document.getElementById('categoryChart').getContext('2d');
-            if(categoryChartInstance) categoryChartInstance.destroy();
+            if (categoryChartInstance) categoryChartInstance.destroy();
             categoryChartInstance = new Chart(ctxCategory, {
                 type: 'bar',
                 data: { labels: categories, datasets: [{ label: 'Qtd Itens', data: catCounts, backgroundColor: '#3b82f6', yAxisID: 'y' }, { label: '% Concluído', data: catPct, backgroundColor: '#10b981', yAxisID: 'y1' }] },
@@ -1212,7 +1220,7 @@ function limparFiltros() {
                 labels = systems;
                 pctValues = systems.map(sys => {
                     const sysItems = dashItems.filter(i => String(i.sistema || "").trim() === sys);
-                    if(sysItems.length === 0) return 0;
+                    if (sysItems.length === 0) return 0;
                     const sysInst = sysItems.filter(i => String(i.status || "").trim() === 'Instalado').length;
                     return ((sysInst / sysItems.length) * 100).toFixed(1);
                 });
@@ -1223,13 +1231,13 @@ function limparFiltros() {
                 labels = subs;
                 pctValues = subs.map(sub => {
                     const subItems = dashItems.filter(i => String(i.subsistema || "").trim() === sub);
-                    if(subItems.length === 0) return 0;
+                    if (subItems.length === 0) return 0;
                     const subInst = subItems.filter(i => String(i.status || "").trim() === 'Instalado').length;
                     return ((subInst / subItems.length) * 100).toFixed(1);
                 });
             }
             const ctxSubsys = document.getElementById('subsystemChart').getContext('2d');
-            if(subsystemChartInstance) subsystemChartInstance.destroy();
+            if (subsystemChartInstance) subsystemChartInstance.destroy();
             subsystemChartInstance = new Chart(ctxSubsys, {
                 type: 'bar',
                 data: { labels: labels, datasets: [{ label: '% Concluído', data: pctValues, backgroundColor: '#8b5cf6' }] },
@@ -1277,7 +1285,7 @@ function limparFiltros() {
             return 'bg-amber-100 text-amber-800 border-amber-300';
         }
 
-async function updateItem(id, field, value) {
+        async function updateItem(id, field, value) {
             if (!currentOperator) {
                 abrirModalLoginOperador();
                 return;
@@ -1288,16 +1296,8 @@ async function updateItem(id, field, value) {
 
             const hoje = getDataHojeLocal();
             item[field] = value;
-
-            const camposAuto = [];
-            if (field !== 'inspetor' && item.inspetor !== currentOperator) {
-                item.inspetor = currentOperator;
-                camposAuto.push({ field: 'inspetor', value: currentOperator });
-            }
-            if (field !== 'data_inspecao' && item.data_inspecao !== hoje) {
-                item.data_inspecao = hoje;
-                camposAuto.push({ field: 'data_inspecao', value: hoje });
-            }
+            item.inspetor = currentOperator;
+            item.data_inspecao = hoje;
 
             await salvarItensSistemaNoDB(items, "");
 
@@ -1306,21 +1306,16 @@ async function updateItem(id, field, value) {
                 if (el) el.className = `border rounded px-2 py-1 text-xs font-semibold outline-none ${getSelectFlagColor(value)}`;
             }
 
-            if (camposAuto.length > 0) {
-                renderChecklist();
-            }
-
-            if (field === 'inspetor' || field === 'categoria' || field === 'subdivisão') populateFilters();
+            renderChecklist();
+            if (field === 'categoria' || field === 'subdivisão') populateFilters();
             if (field === 'subsistema') renderSubsystemTabs();
 
-            await enviarParaPlanilha({ action: 'update', id: id, field: field, value: value });
-            for (const auto of camposAuto) {
-                await enviarParaPlanilha({ action: 'update', id: id, field: auto.field, value: auto.value });
-            }
+            await enviarParaPlanilha({ action: 'update', id: id, field: 'inspetor', value: currentOperator });
+            await enviarParaPlanilha({ action: 'update', id: id, field: 'data_inspecao', value: hoje });
         }
 
         async function deleteItem(id) {
-            if(confirm("Tem certeza que deseja excluir este item?")) {
+            if (confirm("Tem certeza que deseja excluir este item?")) {
                 items = items.filter(i => String(i.id) !== String(id));
                 updateAll();
                 await enviarParaPlanilha({ action: 'delete', id: id });
@@ -1340,8 +1335,15 @@ async function updateItem(id, field, value) {
         function closeAddItemModal() { document.getElementById('modal-add-item').classList.add('hidden'); }
 
         async function saveNewItem() {
-            const hoje = getDataHojeLocal();
-            const newItem = {
+            if (!currentOperator) {
+                abrirModalLoginOperador();
+                return;
+            }
+            const tag = document.getElementById('new-item-tag').value.trim();
+            const desc = document.getElementById('new-item-desc').value.trim();
+            if (!tag || !desc) { alert("Preencha a TAG e a Descrição."); return; }
+
+            const novoItem = {
                 id: 'id_' + Date.now(),
                 tag: tag,
                 descricao: desc,
@@ -1350,18 +1352,19 @@ async function updateItem(id, field, value) {
                 categoria: document.getElementById('new-item-cat').value,
                 sistema: currentSystem,
                 em_campo: "",
-                instalado: "Não",
-                comissionado: "Não",
+                instalado: "",
+                comissionado: "",
                 status: "Não Instalado",
-                data_inspecao: hoje,
+                data_inspecao: getDataHojeLocal(),
                 inspetor: currentOperator,
                 observacoes: ""
             };
-            const tag = document.getElementById('new-item-tag').value.trim();
-            const desc = document.getElementById('new-item-desc').value.trim();
-            if(!tag || !desc) { alert("Preencha a TAG e a Descrição."); return; }
+            items.push(novoItem);
+            closeAddItemModal();
+            updateAll();
+            await enviarParaPlanilha({ action: 'create', item: novoItem });
         }
-            
+
         function openNewSystemModal() {
             document.getElementById('new-sys-name').value = '';
             document.getElementById('new-sys-initial-sub').value = '';
@@ -1370,11 +1373,16 @@ async function updateItem(id, field, value) {
         function closeNewSystemModal() { document.getElementById('modal-add-sys').classList.add('hidden'); }
 
         async function createNewSystem() {
+            if (!currentOperator) {
+                abrirModalLoginOperador();
+                return;
+            }
             const name = document.getElementById('new-sys-name').value.trim();
             const initialSub = document.getElementById('new-sys-initial-sub').value.trim() || "Geral";
-            if(!name) { alert("Digite o nome do sistema."); return; }
-            if(getSystems().map(s => s.toLowerCase()).includes(name.toLowerCase())) { alert("Este sistema já existe."); return; }
-            const newItem = {
+            if (!name) { alert("Digite o nome do sistema."); return; }
+            if (getSystems().map(s => s.toLowerCase()).includes(name.toLowerCase())) { alert("Este sistema já existe."); return; }
+
+            const itemInicial = {
                 id: 'id_' + Date.now(),
                 tag: "EXEMPLO-01",
                 descricao: "Item Inicial",
@@ -1383,18 +1391,20 @@ async function updateItem(id, field, value) {
                 categoria: "Instrumento",
                 sistema: name,
                 em_campo: "",
+                instalado: "",
+                comissionado: "",
                 status: "Não Instalado",
-                data_inspecao: "",
-                inspetor: "",
+                data_inspecao: getDataHojeLocal(),
+                inspetor: currentOperator,
                 observacoes: ""
             };
-            items.push(newItem);
-            registrarSistemasConhecidos([newItem]);
+            items.push(itemInicial);
+            registrarSistemasConhecidos([itemInicial]);
             currentSystem = name;
             currentSubsystem = initialSub;
             closeNewSystemModal();
             updateAll();
-            await enviarParaPlanilha({ action: 'create', item: newItem });
+            await enviarParaPlanilha({ action: 'create', item: itemInicial });
         }
 
         function openNewSubsystemModal() {
@@ -1466,7 +1476,7 @@ async function updateItem(id, field, value) {
             html2pdf().from(element).set(opt).save().then(() => {
                 document.getElementById('pdf-header-title').classList.add('hidden');
                 document.getElementById('sec-pdf-table').classList.add('hidden');
-                if(!document.getElementById('main-tab-diretrizes').classList.contains('active')) document.getElementById('sec-diretrizes').classList.add('hidden');
+                if (!document.getElementById('main-tab-diretrizes').classList.contains('active')) document.getElementById('sec-diretrizes').classList.add('hidden');
             });
         }
 
@@ -1474,3 +1484,4 @@ async function updateItem(id, field, value) {
     </script>
 </body>
 </html>
+```[cite: 13]
