@@ -925,7 +925,19 @@ function limparFiltros() {
             paginaAtual = 1;
             renderChecklist();
         }
+        function normalizeFlag(val, truthyValues = ["sim", "s", "true", "1", "em campo", "instalado", "comissionado", "ok"]) {
+            const v = String(val || "").trim().toLowerCase();
+            if (!v) return "";
+            if (truthyValues.includes(v)) return "Sim";
+            if (["não", "nao", "n", "false", "0", "não instalado", "nao instalado"].includes(v)) return "Não";
+            return String(val || "").trim();
+        }
 
+        function getSelectFlagColor(val) {
+            if (val === 'Sim') return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+            if (val === 'Não') return 'bg-amber-100 text-amber-800 border-amber-300';
+            return 'bg-white text-slate-700 border-gray-300';
+        }
         function renderChecklist() {
             const tbody = document.getElementById('checklist-tbody');
             if (!tbody) return;
