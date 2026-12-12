@@ -905,46 +905,72 @@
             inspectors.forEach(insp => { inspSelect.innerHTML += `<option value="${insp}" ${insp === currentInsp ? 'selected' : ''}>${insp}</option>`; });
         }
 
-        function limparFiltros() {
-            document.getElementById('search-input').value = '';
-            document.getElementById('filter-inspetor').value = '';
-            document.getElementById('filter-categoria').value = '';
-            document.getElementById('filter-subdivisao').value = '';
-            document.getElementById('filter-em-campo').value = '';
-            document.getElementById('filter-status').value = '';
+function limparFiltros() {
+            const elSearch = document.getElementById('search-input');
+            const elInsp = document.getElementById('filter-inspetor');
+            const elCat = document.getElementById('filter-categoria');
+            const elSubdiv = document.getElementById('filter-subdivisao');
+            const elCampo = document.getElementById('filter-em-campo');
+            const elInst = document.getElementById('filter-instalado');
+            const elCom = document.getElementById('filter-comissionado');
+
+            if (elSearch) elSearch.value = '';
+            if (elInsp) elInsp.value = '';
+            if (elCat) elCat.value = '';
+            if (elSubdiv) elSubdiv.value = '';
+            if (elCampo) elCampo.value = '';
+            if (elInst) elInst.value = '';
+            if (elCom) elCom.value = '';
+
             paginaAtual = 1;
             renderChecklist();
         }
 
-        function mudarPagina(novaPagina) {
-            paginaAtual = novaPagina;
-            renderChecklist();
-        }
-        function paginaAnterior() { if (paginaAtual > 1) mudarPagina(paginaAtual - 1); }
-        function proximaPagina() { mudarPagina(paginaAtual + 1); }
-
         function renderChecklist() {
             const tbody = document.getElementById('checklist-tbody');
-            const search = document.getElementById('search-input').value.toLowerCase();
-            const inspFilter = document.getElementById('filter-inspetor').value;
-            const catFilter = document.getElementById('filter-categoria').value;
-            const subdivFilter = document.getElementById('filter-subdivisao').value;
-            const campoFilter = document.getElementById('filter-em-campo').value;
-            const statusFilter = document.getElementById('filter-status').value;
-            const itensPorPagina = parseInt(document.getElementById('itens-por-pagina').value) || 50;
+            if (!tbody) return;
+
+            const search = (document.getElementById('search-input')?.value || '').toLowerCase();
+            const inspFilter = document.getElementById('filter-inspetor')?.value || '';
+            const catFilter = document.getElementById('filter-categoria')?.value || '';
+            const subdivFilter = document.getElementById('filter-subdivisao')?.value || '';
+            const campoFilter = document.getElementById('filter-em-campo')?.value || '';
+            const instaladoFilter = document.getElementById('filter-instalado')?.value || '';
+            const comissionadoFilter = document.getElementById('filter-comissionado')?.value || '';
+            const itensPorPagina = parseInt(document.getElementById('itens-por-pagina')?.value, 10) || 50;
 
             const filtered = items.filter(item => {
-                const itemSys = String(item.sistema || "").trim();
-                const itemSubsys = String(item.subsistema || "").trim();
-                const matchSys = itemSys === currentSystem;
-                const matchSubsys = currentSubsystem === "TODOS" || itemSubsys === currentSubsystem;
-                const matchSearch = String(item.tag || "").toLowerCase().includes(search) || String(item.descricao || "").toLowerCase().includes(search);
-                const matchInsp = inspFilter === "" || String(item.inspetor || "").trim() === inspFilter;
-                const matchCat = catFilter === "" || String(item.categoria || "").trim() === catFilter;
-                const matchSubdiv = subdivFilter === "" || String(item.subdivisão || "").trim() === subdivFilter;
-                const matchCampo = campoFilter === "" || (campoFilter === "__VAZIO__" ? !item.em_campo : item.em_campo === campoFilter);
-                const matchStatus = statusFilter === "" || String(item.status || "Não Instalado").trim() === statusFilter;
-                return matchSys && matchSubsys && matchSearch && matchInsp && matchCat && matchSubdiv && matchCampo && matchStatus;
+                const itemSys = String(item.sistema || '').trim();
+                const itemSubsys = String(item.subsistema || '').trim();
+                const matchSys = !currentSystem || itemSys === currentSystem;
+                const matchSubsys = currentSubsystem === 'TODOS' || itemSubsys === currentSubsystem;
+                const matchSearch =
+                    String(item.tag || '').toLowerCase().includes(search) ||
+                    String(item.descricao || '').toLowerCase().includes(search);
+                const matchInsp = inspFilter === '' || String(item.inspetor || '').trim() === inspFilter;
+                const matchCat = catFilter === '' || String(item.categoria || '').trim() === catFilter;
+                const matchSubdiv = subdivFilter === '' || String(item.subdivisão || '').trim() === subdivFilter;
+
+                const normCampo = normalizeFlag(item.em_campo, ['sim', 's', 'true', '1', 'em campo']);
+                const matchCampo = campoFilter === '' || normCampo === campoFilter;
+
+                const normInst = normalizeFlag(item.instalado, ['sim', 's', 'true', '1', 'instalado', 'ok']);
+                const matchInst = instaladoFilter === '' || normInst === instaladoFilter;
+
+                const normCom = normalizeFlag(item.comissionado, ['sim', 's', 'true', '1', 'comissionado', 'ok']);
+                const matchCom = comissionadoFilter === '' || normCom === comissionadoFilter;
+
+                return (
+                    matchSys &&
+                    matchSubsys &&
+                    matchSearch &&
+                    matchInsp &&
+                    matchCat &&
+                    matchSubdiv &&
+                    matchCampo &&
+                    matchInst &&
+                    matchCom
+                );
             });
 
             const totalItens = filtered.length;
@@ -956,21 +982,29 @@
             const fim = inicio + itensPorPagina;
             const itensPagina = filtered.slice(inicio, fim);
 
-            document.getElementById('items-count').innerText = `${totalItens} itens encontrados`;
-            document.getElementById('paginacao-info').innerText = `Página ${paginaAtual} de ${totalPaginas}`;
-            document.getElementById('btn-anterior').disabled = paginaAtual === 1;
-            document.getElementById('btn-proxima').disabled = paginaAtual >= totalPaginas;
+            const countEl = document.getElementById('items-count');
+            const pageInfoEl = document.getElementById('paginacao-info');
+            const btnAnt = document.getElementById('btn-anterior');
+            const btnProx = document.getElementById('btn-proxima');
+
+            if (countEl) countEl.innerText = `${totalItens} itens encontrados`;
+            if (pageInfoEl) pageInfoEl.innerText = `Página ${paginaAtual} de ${totalPaginas}`;
+            if (btnAnt) btnAnt.disabled = paginaAtual === 1;
+            if (btnProx) btnProx.disabled = paginaAtual >= totalPaginas;
 
             tbody.innerHTML = '';
             const subList = getSubsystemsForSystem(currentSystem);
 
-            itensPagina.forEach((item) => {
+            itensPagina.forEach(item => {
                 const tr = document.createElement('tr');
-                tr.className = "hover:bg-blue-50/50 transition border-b border-gray-100";
-                const currentStatus = String(item.status || "Não Instalado").trim();
-                const currentEmCampo = String(item.em_campo || "").trim();
-                const currentSub = String(item.subsistema || "Geral").trim();
-                const subOptions = [...new Set([...subList, currentSub])].map(s => `<option value="${s}" ${s === currentSub ? 'selected' : ''}>${s}</option>`).join('');
+                tr.className = 'hover:bg-blue-50/50 transition border-b border-gray-100';
+                const currentEmCampo = normalizeFlag(item.em_campo, ['sim', 's', 'true', '1', 'em campo']);
+                const currentInstalado = normalizeFlag(item.instalado, ['sim', 's', 'true', '1', 'instalado', 'ok']);
+                const currentComissionado = normalizeFlag(item.comissionado, ['sim', 's', 'true', '1', 'comissionado', 'ok']);
+                const currentSub = String(item.subsistema || 'Geral').trim();
+                const subOptions = [...new Set([...subList, currentSub])]
+                    .map(s => `<option value="${s}" ${s === currentSub ? 'selected' : ''}>${s}</option>`)
+                    .join('');
 
                 tr.innerHTML = `
                     <td class="p-3 font-semibold text-slate-700">${item.tag || ''}</td>
@@ -978,8 +1012,9 @@
                     <td class="p-3"><select onchange="updateItem('${item.id}', 'subsistema', this.value)" class="border rounded px-2 py-1 text-xs outline-none bg-slate-50 text-slate-700 font-medium">${subOptions}</select></td>
                     <td class="p-3"><input type="text" value="${item.subdivisão || ''}" placeholder="Subdivisão..." onchange="updateItem('${item.id}', 'subdivisão', this.value)" class="border rounded px-2 py-1 text-xs w-28"></td>
                     <td class="p-3 text-gray-500">${item.categoria || ''}</td>
-                    <td class="p-3"><select onchange="updateItem('${item.id}', 'em_campo', this.value)" class="border rounded px-2 py-1 text-xs outline-none bg-white"><option value="" ${currentEmCampo === '' ? 'selected' : ''}>-</option><option value="Em Campo" ${currentEmCampo === 'Em Campo' ? 'selected' : ''}>Em Campo</option></select></td>
-                    <td class="p-3"><select onchange="updateItem('${item.id}', 'status', this.value)" class="border rounded px-2 py-1 text-xs font-semibold outline-none ${getStatusColor(currentStatus)}"><option value="Não Instalado" ${currentStatus === 'Não Instalado' ? 'selected' : ''}>Não Instalado</option><option value="Instalado" ${currentStatus === 'Instalado' ? 'selected' : ''}>Instalado</option><option value="NOK" ${currentStatus === 'NOK' ? 'selected' : ''}>NOK</option></select></td>
+                    <td class="p-3"><select onchange="updateItem('${item.id}', 'em_campo', this.value)" class="border rounded px-2 py-1 text-xs font-semibold outline-none ${getSelectFlagColor(currentEmCampo)}"><option value="" ${currentEmCampo === '' ? 'selected' : ''}>-</option><option value="Sim" ${currentEmCampo === 'Sim' ? 'selected' : ''}>Sim</option><option value="Não" ${currentEmCampo === 'Não' ? 'selected' : ''}>Não</option></select></td>
+                    <td class="p-3"><select onchange="updateItem('${item.id}', 'instalado', this.value)" class="border rounded px-2 py-1 text-xs font-semibold outline-none ${getSelectFlagColor(currentInstalado)}"><option value="" ${currentInstalado === '' ? 'selected' : ''}>-</option><option value="Sim" ${currentInstalado === 'Sim' ? 'selected' : ''}>Sim</option><option value="Não" ${currentInstalado === 'Não' ? 'selected' : ''}>Não</option></select></td>
+                    <td class="p-3"><select onchange="updateItem('${item.id}', 'comissionado', this.value)" class="border rounded px-2 py-1 text-xs font-semibold outline-none ${getSelectFlagColor(currentComissionado)}"><option value="" ${currentComissionado === '' ? 'selected' : ''}>-</option><option value="Sim" ${currentComissionado === 'Sim' ? 'selected' : ''}>Sim</option><option value="Não" ${currentComissionado === 'Não' ? 'selected' : ''}>Não</option></select></td>
                     <td class="p-3"><input type="date" value="${item.data_inspecao || ''}" onchange="updateItem('${item.id}', 'data_inspecao', this.value)" class="border rounded px-2 py-1 text-xs"></td>
                     <td class="p-3"><input type="text" value="${item.inspetor || ''}" placeholder="Nome..." onchange="updateItem('${item.id}', 'inspetor', this.value)" class="border rounded px-2 py-1 text-xs w-28"></td>
                     <td class="p-3"><input type="text" value="${item.observacoes || ''}" placeholder="Obs..." onchange="updateItem('${item.id}', 'observacoes', this.value)" class="border rounded px-2 py-1 text-xs w-full"></td>
@@ -988,6 +1023,15 @@
                 tbody.appendChild(tr);
             });
         }
+
+        function mudarPagina(novaPagina) {
+            paginaAtual = novaPagina;
+            renderChecklist();
+        }
+        function paginaAnterior() { if (paginaAtual > 1) mudarPagina(paginaAtual - 1); }
+        function proximaPagina() { mudarPagina(paginaAtual + 1); }
+
+
 
         function updateDashboard() {
             if (!dashboardInitialized) return;
