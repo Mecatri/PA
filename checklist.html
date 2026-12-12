@@ -335,7 +335,7 @@
 
     </main>
 
-    <!-- Interface Inicial: Nome do Operador -->
+<!-- Interface Inicial: Nome do Operador -->
     <div id="modal-login-operador" class="fixed inset-0 bg-slate-950/75 flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
             <div class="border-b pb-3">
@@ -492,6 +492,7 @@
         let categoryChartInstance = null;
         let subsystemChartInstance = null;
         let dashboardInitialized = false;
+
         let operadorAtivo = "";
 
         function getDataHojeISO() {
@@ -1247,7 +1248,7 @@ function limparFiltros() {
 
         async function updateItem(id, field, value) {
             const item = items.find(i => String(i.id) === String(id));
-            if(item) {
+            if (item) {
                 item[field] = value;
                 if (operadorAtivo) {
                     const hoje = getDataHojeISO();
@@ -1427,4 +1428,3 @@ function limparFiltros() {
     </script>
 </body>
 </html>
-```[cite: 14]
