@@ -1360,26 +1360,7 @@ async function updateItem(id, field, value) {
             const tag = document.getElementById('new-item-tag').value.trim();
             const desc = document.getElementById('new-item-desc').value.trim();
             if(!tag || !desc) { alert("Preencha a TAG e a Descrição."); return; }
-            const newItem = {
-                id: 'id_' + Date.now(),
-                tag: tag,
-                descricao: desc,
-                subsistema: document.getElementById('new-item-subsys').value,
-                subdivisão: document.getElementById('new-item-subdivisao').value.trim(),
-                categoria: document.getElementById('new-item-cat').value,
-                sistema: currentSystem,
-                em_campo: "",
-                status: "Não Instalado",
-                data_inspecao: "",
-                inspetor: "",
-                observacoes: ""
-            };
-            items.push(newItem);
-            closeAddItemModal();
-            updateAll();
-            await enviarParaPlanilha({ action: 'create', item: newItem });
-        }
-
+            
         function openNewSystemModal() {
             document.getElementById('new-sys-name').value = '';
             document.getElementById('new-sys-initial-sub').value = '';
