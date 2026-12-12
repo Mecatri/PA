@@ -554,15 +554,35 @@
             });
         }
 
+        function formatDateInput(val) {
+            if (!val) return "";
+            const str = String(val).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+            const isoMatch = str.match(/^(\d{4}-\d{2}-\d{2})[T ]/);
+            if (isoMatch) return isoMatch[1];
+            const brMatch = str.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+            if (brMatch) return `${brMatch[3]}-${brMatch[2]}-${brMatch[1]}`;
+            const parsed = new Date(str);
+            if (!isNaN(parsed.getTime())) {
+                const ano = parsed.getUTCFullYear();
+                const mes = String(parsed.getUTCMonth() + 1).padStart(2, '0');
+                const dia = String(parsed.getUTCDate()).padStart(2, '0');
+                return `${ano}-${mes}-${dia}`;
+            }
+            return str;
+        }
+
         function normalizeItem(raw) {
             const sys = String(raw.sistema || raw.sistemas || "").trim();
             const sub = String(raw.subsistema || "").trim();
             const subdiv = String(raw.subdivisão || raw.subdivisao || "").trim();
+            const rawDate = raw.data_inspecao || raw["data inspeção"] || raw["data inspecao"] || raw.data || "";
             return {
                 ...raw,
                 sistema: sys || "Geral",
                 subsistema: sub || "Geral",
-                subdivisão: subdiv || ""
+                subdivisão: subdiv || "",
+                data_inspecao: formatDateInput(rawDate)
             };
         }
 
