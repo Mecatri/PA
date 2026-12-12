@@ -114,14 +114,18 @@
                     </select>
                     <select id="filter-em-campo" onchange="mudarPagina(1)" class="border rounded-lg px-3 py-2 text-sm outline-none bg-white">
                         <option value="">Em Campo (Todos)</option>
-                        <option value="Em Campo">Em Campo</option>
-                        <option value="__VAZIO__">Não está em campo (-)</option>
+                        <option value="Sim">Em Campo: Sim</option>
+                        <option value="Não">Em Campo: Não</option>
                     </select>
-                    <select id="filter-status" onchange="mudarPagina(1)" class="border rounded-lg px-3 py-2 text-sm outline-none bg-white">
-                        <option value="">Todos Status</option>
-                        <option value="Instalado">Instalado</option>
-                        <option value="Não Instalado">Não Instalado</option>
-                        <option value="NOK">NOK</option>
+                    <select id="filter-instalado" onchange="mudarPagina(1)" class="border rounded-lg px-3 py-2 text-sm outline-none bg-white">
+                        <option value="">Instalado (Todos)</option>
+                        <option value="Sim">Instalado: Sim</option>
+                        <option value="Não">Instalado: Não</option>
+                    </select>
+                    <select id="filter-comissionado" onchange="mudarPagina(1)" class="border rounded-lg px-3 py-2 text-sm outline-none bg-white">
+                        <option value="">Comissionado (Todos)</option>
+                        <option value="Sim">Comissionado: Sim</option>
+                        <option value="Não">Comissionado: Não</option>
                     </select>
                     <select id="itens-por-pagina" onchange="mudarPagina(1)" class="border rounded-lg px-3 py-2 text-sm outline-none bg-white font-medium text-slate-700">
                         <option value="50" selected>50 por página</option>
@@ -151,7 +155,8 @@
                             <th class="p-3">Subdivisão</th>
                             <th class="p-3">Categoria</th>
                             <th class="p-3">Em Campo</th>
-                            <th class="p-3">Status Comissionamento</th>
+                            <th class="p-3">Instalado</th>
+                            <th class="p-3">Comissionado</th>
                             <th class="p-3">Data Inspeção</th>
                             <th class="p-3">Inspetor</th>
                             <th class="p-3">Observações / Pendências</th>
