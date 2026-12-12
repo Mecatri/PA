@@ -64,66 +64,11 @@
             <button onclick="switchMainTab('diretrizes')" id="main-tab-diretrizes" class="main-tab py-3 px-2 text-gray-600 hover:text-blue-600 transition">
                 <i class="fa-solid fa-book mr-1"></i> Diretrizes & Gestão
             </button>
-            <button onclick="switchMainTab('operador')" id="main-tab-operador" class="main-tab py-3 px-2 text-gray-600 hover:text-blue-600 transition">
-                <i class="fa-solid fa-user-hard-hat mr-1"></i> Operador
-            </button>
         </div>
     </div>
 
     <!-- Conteúdo Principal -->
     <main id="relatorio-pdf-container" class="max-w-7xl mx-auto px-4 py-6 space-y-6 bg-gray-100">
-
-        <!-- ABA 4: OPERADOR -->
-        <section id="sec-operador" class="hidden space-y-6">
-            <div class="bg-white p-6 rounded-xl shadow border border-gray-200 max-w-xl mx-auto space-y-5">
-                <div class="border-b pb-3">
-                    <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-                        <i class="fa-solid fa-user-check text-blue-600"></i> Identificação do Operador
-                    </h2>
-                    <p class="text-xs text-gray-500 mt-1">
-                        Informe seu nome para preencher automaticamente o <strong>Inspetor</strong> e a <strong>Data de Inspeção</strong> de hoje.
-                    </p>
-                </div>
-
-                <div class="space-y-3">
-                    <div>
-                        <label for="operador-nome-input" class="block text-xs font-semibold text-gray-700 uppercase mb-1">
-                            Nome do Operador / Inspetor *
-                        </label>
-                        <input
-                            type="text"
-                            id="operador-nome-input"
-                            placeholder="Ex: João Silva"
-                            onkeydown="if(event.key === 'Enter') confirmarOperador()"
-                            class="w-full border rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
-                        >
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-lg border border-slate-200">
-                        <div>
-                            <span class="text-gray-500 block">Data Automática:</span>
-                            <strong id="operador-data-preview" class="text-slate-800 text-sm">-</strong>
-                        </div>
-                        <div>
-                            <span class="text-gray-500 block">Preenchimento:</span>
-                            <label class="inline-flex items-center gap-1.5 mt-0.5 cursor-pointer text-slate-700 font-medium">
-                                <input type="checkbox" id="operador-sobrescrever-check" class="rounded border-gray-300 text-blue-600">
-                                <span>Substituir já preenchidos</span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-3 pt-2 border-t">
-                    <button
-                        onclick="confirmarOperador()"
-                        class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold shadow flex items-center gap-2 transition"
-                    >
-                        <i class="fa-solid fa-check"></i> Confirmar e Abrir Checklist
-                    </button>
-                </div>
-            </div>
-        </section>
 
         <!-- Título do Relatório (Aparece somente no PDF) -->
         <div id="pdf-header-title" class="hidden bg-slate-900 text-white p-4 rounded-xl mb-6">
@@ -530,7 +475,6 @@
         let categoryChartInstance = null;
         let subsystemChartInstance = null;
         let dashboardInitialized = false;
-        let currentOperator = localStorage.getItem('operador_nome') || "";
 
         let db = null;
         function abrirIndexedDB() {
@@ -548,82 +492,6 @@
                     }
                 };
             });
-        }
-
-        function getDataHojeLocal() {
-            const agora = new Date();
-            const ano = agora.getFullYear();
-            const mes = String(agora.getMonth() + 1).padStart(2, '0');
-            const dia = String(agora.getDate()).padStart(2, '0');
-            return `${ano}-${mes}-${dia}`;
-        }
-
-        function prepararAbaOperador() {
-            const inputNome = document.getElementById('operador-nome-input');
-            const dataPreview = document.getElementById('operador-data-preview');
-            const hoje = getDataHojeLocal();
-
-            if (inputNome) {
-                inputNome.value = currentOperator;
-                setTimeout(() => inputNome.focus(), 50);
-            }
-            if (dataPreview) {
-                const [a, m, d] = hoje.split('-');
-                dataPreview.innerText = `${d}/${m}/${a}`;
-            }
-        }
-
-        async function confirmarOperador() {
-            const inputNome = document.getElementById('operador-nome-input');
-            const sobrescrever = !!document.getElementById('operador-sobrescrever-check')?.checked;
-            const nome = (inputNome?.value || "").trim();
-
-            if (!nome) {
-                alert("Por favor, informe o nome do operador.");
-                inputNome?.focus();
-                return;
-            }
-
-            currentOperator = nome;
-            localStorage.setItem('operador_nome', currentOperator);
-
-            const hoje = getDataHojeLocal();
-            const alterados = [];
-
-            items.forEach(item => {
-                let mudouInspetor = false;
-                let mudouData = false;
-
-                if (sobrescrever || !String(item.inspetor || "").trim()) {
-                    if (item.inspetor !== currentOperator) {
-                        item.inspetor = currentOperator;
-                        mudouInspetor = true;
-                    }
-                }
-
-                if (sobrescrever || !String(item.data_inspecao || "").trim()) {
-                    if (item.data_inspecao !== hoje) {
-                        item.data_inspecao = hoje;
-                        mudouData = true;
-                    }
-                }
-
-                if (mudouInspetor) alterados.push({ id: item.id, field: 'inspetor', value: item.inspetor });
-                if (mudouData) alterados.push({ id: item.id, field: 'data_inspecao', value: item.data_inspecao });
-            });
-
-            await salvarItensSistemaNoDB(items, "");
-            updateAll();
-            switchMainTab('checklist');
-
-            for (const alt of alterados) {
-                await enviarParaPlanilha({
-                    action: 'update',
-                    id: alt.id,
-                    field: alt.field,
-                    value: alt.value
-                });
-            }
         }
 
         function salvarItensSistemaNoDB(arrayItens, sistemaAlvo) {
@@ -682,7 +550,7 @@
             localStorage.setItem('known_systems', JSON.stringify(knownSystems));
         }
 
-async function initData() {
+        async function initData() {
             localStorage.removeItem('local_items');
 
             window.addEventListener('online', atualizarStatusConexao);
@@ -701,15 +569,13 @@ async function initData() {
                     }
                     updateAll();
                 }
-            } catch (e) {
+            } catch(e) {
                 console.error('Erro ao carregar IndexedDB:', e);
             }
 
             if (navigator.onLine) {
                 await carregarDadosDoPlanilha(currentSystem);
             }
-
-            switchMainTab('operador'); // <--- AQUI no final de initData()
         }
 
         function atualizarStatusConexao() {
@@ -865,23 +731,16 @@ async function initData() {
             }
         }
 
-function switchMainTab(tabName) {
+        function switchMainTab(tabName) {
             document.querySelectorAll('.main-tab').forEach(btn => btn.classList.remove('active'));
-            const activeBtn = document.getElementById(`main-tab-${tabName}`);
-            if (activeBtn) activeBtn.classList.add('active');
+            document.getElementById(`main-tab-${tabName}`).classList.add('active');
 
             document.getElementById('sec-dashboard').classList.add('hidden');
             document.getElementById('sec-checklist').classList.add('hidden');
             document.getElementById('sec-diretrizes').classList.add('hidden');
-            const secOp = document.getElementById('sec-operador');
-            if (secOp) secOp.classList.add('hidden');
 
-            const targetSec = document.getElementById(`sec-${tabName}`);
-            if (targetSec) targetSec.classList.remove('hidden');
-
-            if (tabName === 'operador') {
-                prepararAbaOperador();
-            } else if (tabName === 'dashboard') {
+            document.getElementById(`sec-${tabName}`).classList.remove('hidden');
+            if(tabName === 'dashboard') {
                 dashboardInitialized = true;
                 populateDashboardFilters();
                 updateDashboard();
